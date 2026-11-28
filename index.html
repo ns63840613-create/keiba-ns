@@ -24,7 +24,7 @@ button.g{background:var(--ac2);color:var(--ac)}button.d{background:transparent;c
 .waku{display:inline-flex;align-items:center;justify-content:center;width:24px;height:24px;border-radius:5px;font-size:13px;font-weight:700}
 .w1{background:#fff;color:#000;border:1px solid #888}.w2{background:#222;color:#fff}.w3{background:#d32f2f;color:#fff}.w4{background:#1976d2;color:#fff}.w5{background:#fbc02d;color:#000}.w6{background:#388e3c;color:#fff}.w7{background:#f57c00;color:#fff}.w8{background:#f48fb1;color:#000}
 .no{width:22px;text-align:center;font-weight:700}
-.mk{width:44px;height:36px;padding:0;font-size:20px;background:var(--ac2);color:var(--tx)}
+.chips{display:flex;gap:4px;margin-top:6px;align-items:center}.c{width:33px;height:33px;padding:0;border-radius:50%;background:var(--ac2);color:var(--tx);font-size:15px}.c.on{background:var(--ac);color:#fff}.c.m.on{background:#c77700}.sep{width:1px;height:22px;background:var(--bd);margin:0 6px}.age{font-size:13px;color:var(--sub);cursor:pointer;min-width:36px;text-align:right}
 .prev{font-size:12.5px;color:var(--sub);background:var(--ac2);border-radius:8px;padding:4px 8px;margin-top:5px;white-space:pre-wrap}
 .ent textarea{margin-top:6px}
 .fab{position:fixed;right:16px;bottom:calc(16px + env(safe-area-inset-bottom,0px));border-radius:99px;padding:14px 20px;box-shadow:0 4px 14px rgba(0,0,0,.25)}
@@ -41,7 +41,7 @@ label{font-size:13px;color:var(--sub);display:block;margin:8px 0 3px}
 <div class="btns" style="justify-content:center;margin-top:18px"><button class="g s" id="exp">バックアップ書き出し</button><button class="g s" id="imp">読み込み</button><input type="file" id="file" accept="application/json" hidden></div>
 </main>
 <script>
-var KEY="keiba-memo-v2",D={races:[],horses:{}},U={cur:{v:"races"},st:[]},$=function(i){return document.getElementById(i)},MK=["","◎","○","▲","△","✕"];
+var KEY="keiba-memo-v2",D={races:[],horses:{}},U={cur:{v:"races"},st:[]},$=function(i){return document.getElementById(i)},MK=["","◎","○","▲","△","✕"],ST=["逃げ","先行","差し","追込"];
 try{var raw=JSON.parse(localStorage.getItem(KEY)||"null");if(raw&&raw.races)D=raw}catch(e){}
 function save(){try{localStorage.setItem(KEY,JSON.stringify(D))}catch(e){alert("保存できませんでした。バックアップ書き出しをお試しください。")}}
 function esc(s){return String(s==null?"":s).replace(/[&<>"']/g,function(c){return{"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]})}
@@ -52,14 +52,15 @@ function parse(txt){var out=[],seen={};
  txt.split(/\r?\n/).forEach(function(l){l=l.trim();if(!l)return;var m=l.match(/[ァ-ヴー・]{2,}/),name,pre="";
   if(m){name=m[0];pre=l.slice(0,m.index)}else if(!/\d/.test(l)&&l.length<=18){name=l}else return;
   if(seen[name])return;seen[name]=1;var n=pre.match(/\d+/g)||[];
-  out.push({horse:name,waku:n.length>1?+n[0]:0,no:n.length>1?+n[1]:(n.length?+n[0]:0),mark:"",memo:""})});
+  out.push({horse:name,age:(l.slice(m?m.index+name.length:0).match(/[牡牝セ騸]\s?\d+/)||[""])[0].replace(/\s/g,""),waku:n.length>1?+n[0]:0,no:n.length>1?+n[1]:(n.length?+n[0]:0),mark:"",memo:""})});
  out.forEach(function(e,i){if(!e.no)e.no=i+1});out.forEach(function(e){if(!e.waku)e.waku=wk(e.no,out.length)});return out}
 function hist(n,ex){var a=[];D.races.forEach(function(r){if(r.id===ex)return;r.entries.forEach(function(e){if(e.horse===n)a.push({r:r,e:e})})});
  return a.sort(function(x,y){return (y.r.date||"").localeCompare(x.r.date||"")})}
 function go(s){U.st.push(U.cur);U.cur=s;render()}
 function back(){U.cur=U.st.pop()||{v:"races"};render()}
 function tab(v){U.st=[];U.cur={v:v};render()}
-function hit(e,q){return !q||(e.horse+" "+e.memo).toLowerCase().indexOf(q)>=0}
+function hit(e,q){return !q||(e.horse+" "+e.memo+" "+(e.style||"")).toLowerCase().indexOf(q)>=0}
+function chips(e,i){return '<div class="chips" data-i="'+i+'">'+ST.map(function(s){return '<button class="c'+(e.style===s?' on':'')+'" data-st="'+s+'">'+s.charAt(0)+'</button>'}).join('')+'<span class="sep"></span>'+MK.slice(1).map(function(m){return '<button class="c m'+(e.mark===m?' on':'')+'" data-mk="'+m+'">'+m+'</button>'}).join('')+'</div>'}
 function render(){var c=U.cur,h="",q="",t="";
  var isList=c.v==="races"||c.v==="horses";
  if(isList){t='<input id="q" type="search" placeholder="馬名・レース名・メモ内容で検索" value="'+esc(U.q||"")+'"><div class="tabs"><button data-tab="races" class="'+(c.v==="races"?"on":"")+'">レース</button><button data-tab="horses" class="'+(c.v==="horses"?"on":"")+'">馬</button></div>';q=(U.q||"").toLowerCase()}
@@ -83,18 +84,19 @@ function render(){var c=U.cur,h="",q="",t="";
  else if(c.v==="race"){var r=rid(c.id);if(!r){tab("races");return}
   h='<h2>'+esc(r.name)+' <span class="sub">'+md(r.date)+'</span></h2>';
   h+=r.entries.map(function(e,i){return {e:e,i:i}}).sort(function(a,b){return a.e.no-b.e.no}).map(function(o){var e=o.e,p=hist(e.horse,r.id),l=p[0],tr=D.horses[e.horse];
-   return '<div class="card ent"><div class="row"><span class="waku w'+e.waku+'">'+e.waku+'</span><span class="no">'+e.no+'</span><span class="hn" data-horse="'+esc(e.horse)+'">'+esc(e.horse)+'</span><button class="mk" data-mk="'+o.i+'">'+(e.mark||"－")+'</button></div>'+
+   return '<div class="card ent"><div class="row"><span class="waku w'+e.waku+'">'+e.waku+'</span><span class="no">'+e.no+'</span><span class="hn" data-horse="'+esc(e.horse)+'">'+esc(e.horse)+'</span><span class="age" data-age="'+o.i+'">'+esc(e.age||"性齢")+'</span></div>'+chips(e,o.i)+
    (tr?'<div class="prev">特徴: '+esc(tr)+'</div>':'')+
-   (l?'<div class="prev">前回 '+md(l.r.date)+' '+esc(l.r.name)+' '+l.e.mark+(l.e.memo?'\n'+esc(l.e.memo):'')+(p.length>1?'\n(ほか'+(p.length-1)+'走)':'')+'</div>':'')+
+   (l?'<div class="prev">前回 '+md(l.r.date)+' '+esc(l.r.name)+' '+l.e.mark+(l.e.style?' '+l.e.style:'')+(l.e.memo?'\n'+esc(l.e.memo):'')+(p.length>1?'\n(ほか'+(p.length-1)+'走)':'')+'</div>':'')+
    '<textarea data-m="'+o.i+'" placeholder="今回のメモ">'+esc(e.memo)+'</textarea></div>'}).join("");
   h+='<div class="btns"><button class="g s" data-addh="1">馬を追加</button><button class="d s" data-delr="1">このレースを削除</button></div>'}
  else if(c.v==="horse"){var n=c.n,a=hist(n,0);
   h='<h2>'+esc(n)+' <span class="sub">'+a.length+'走</span></h2><label>この馬の特徴(レースをまたいで残るメモ)</label><textarea data-t="1" style="min-height:90px" placeholder="脚質・距離適性・癖など">'+esc(D.horses[n]||"")+'</textarea><label>出走履歴</label>'+
-  (a.length?a.map(function(x){return '<div class="card" data-race="'+x.r.id+'"><b>'+esc(x.r.name)+'</b> <span class="sub">'+md(x.r.date)+' / '+x.e.waku+'枠'+x.e.no+'番</span> <span style="font-size:18px">'+x.e.mark+'</span>'+(x.e.memo?'<div class="prev">'+esc(x.e.memo)+'</div>':'')+'</div>'}).join(""):'<div class="empty">出走記録なし</div>')}
+  (a.length?a.map(function(x){return '<div class="card" data-race="'+x.r.id+'"><b>'+esc(x.r.name)+'</b> <span class="sub">'+md(x.r.date)+' / '+x.e.waku+'枠'+x.e.no+'番</span> <span style="font-size:18px">'+x.e.mark+'</span>'+(x.e.style?' <span class="sub">'+x.e.style+'</span>':'')+(x.e.memo?'<div class="prev">'+esc(x.e.memo)+'</div>':'')+'</div>'}).join(""):'<div class="empty">出走記録なし</div>')}
  $("main").innerHTML=h}
-$("main").addEventListener("click",function(ev){var t=ev.target,el=t.closest("[data-mk],[data-horse],[data-race],[data-new],[data-create],[data-back],[data-addh],[data-delr]");if(!el)return;
+$("main").addEventListener("click",function(ev){var t=ev.target,el=t.closest("[data-mk],[data-st],[data-age],[data-horse],[data-race],[data-new],[data-create],[data-back],[data-addh],[data-delr]");if(!el)return;
  var c=U.cur,r=c.v==="race"?rid(c.id):null,d=el.dataset;
- if(d.mk!==undefined){var e=r.entries[+d.mk];e.mark=MK[(MK.indexOf(e.mark)+1)%MK.length];el.textContent=e.mark||"－";save()}
+ if(d.mk!==undefined||d.st!==undefined){var e=r.entries[+el.parentNode.dataset.i],k=d.mk!==undefined?"mark":"style",v=d.mk!==undefined?d.mk:d.st,a=k==="mark"?"mk":"st";e[k]=e[k]===v?"":v;Array.prototype.forEach.call(el.parentNode.children,function(b){if(b.dataset[a]!==undefined)b.classList.toggle("on",b.dataset[a]===e[k])});save()}
+ else if(d.age!==undefined){var en=r.entries[+d.age],ag=prompt("性齢(例:牡３)",en.age||"");if(ag!==null){en.age=ag.trim();save();render()}}
  else if(d.horse!==undefined){go({v:"horse",n:d.horse})}
  else if(d.race!==undefined){go({v:"race",id:+d.race})}
  else if(d.new!==undefined){go({v:"new"})}
