@@ -24,7 +24,7 @@ button.g{background:var(--ac2);color:var(--ac)}button.d{background:transparent;c
 .waku{display:inline-flex;align-items:center;justify-content:center;width:24px;height:24px;border-radius:5px;font-size:13px;font-weight:700}
 .w1{background:#fff;color:#000;border:1px solid #888}.w2{background:#222;color:#fff}.w3{background:#d32f2f;color:#fff}.w4{background:#1976d2;color:#fff}.w5{background:#fbc02d;color:#000}.w6{background:#388e3c;color:#fff}.w7{background:#f57c00;color:#fff}.w8{background:#f48fb1;color:#000}
 .no{width:22px;text-align:center;font-weight:700}
-.chips{display:flex;gap:4px;margin-top:6px;align-items:center}.c{width:33px;height:33px;padding:0;border-radius:50%;background:var(--ac2);color:var(--tx);font-size:15px}.c.on{background:var(--ac);color:#fff}.c.m.on{background:#c77700}.sep{width:1px;height:22px;background:var(--bd);margin:0 6px}.age{font-size:13px;color:var(--sub);cursor:pointer;min-width:36px;text-align:right}
+.pk{appearance:none;-webkit-appearance:none;width:auto;min-width:30px;padding:8px 3px;font-size:13px;text-align:center;border-radius:8px;background:var(--card);color:var(--sub);border:1px solid var(--bd)}.pk.on{background:var(--ac);color:#fff}.pk.mk.on{background:#c77700}.ent .row{gap:4px}.ent .hn{font-size:15px;min-width:0;overflow-wrap:anywhere}.chips{display:flex;gap:4px;margin-top:6px;align-items:center}.c{width:33px;height:33px;padding:0;border-radius:50%;background:var(--ac2);color:var(--tx);font-size:15px}.c.on{background:var(--ac);color:#fff}.c.m.on{background:#c77700}.sep{width:1px;height:22px;background:var(--bd);margin:0 6px}.age{font-size:13px;color:var(--sub);cursor:pointer;min-width:36px;text-align:right}
 .prev{font-size:12.5px;color:var(--sub);background:var(--ac2);border-radius:8px;padding:4px 8px;margin-top:5px;white-space:pre-wrap}
 .ent textarea{margin-top:6px}
 .fab{position:fixed;right:16px;bottom:calc(16px + env(safe-area-inset-bottom,0px));border-radius:99px;padding:14px 20px;box-shadow:0 4px 14px rgba(0,0,0,.25)}
@@ -43,6 +43,7 @@ label{font-size:13px;color:var(--sub);display:block;margin:8px 0 3px}
 <script>
 var KEY="keiba-memo-v2",D={races:[],horses:{}},U={cur:{v:"races"},st:[]},$=function(i){return document.getElementById(i)},MK=["","◎","○","▲","△","✕"],ST=["逃げ","先行","差し","追込"];
 try{var raw=JSON.parse(localStorage.getItem(KEY)||"null");if(raw&&raw.races)D=raw}catch(e){}
+D.races.forEach(function(r){r.entries.forEach(function(e){var x=/^([牡牝セ騸])(\d+)$/.exec(e.age||"");if(x){e.sex=x[1]==="騸"?"セ":x[1];e.age=x[2]}})});
 function save(){try{localStorage.setItem(KEY,JSON.stringify(D))}catch(e){alert("保存できませんでした。バックアップ書き出しをお試しください。")}}
 function esc(s){return String(s==null?"":s).replace(/[&<>"']/g,function(c){return{"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]})}
 function md(d){return d?d.slice(5).replace("-","/"):""}
@@ -52,7 +53,7 @@ function parse(txt){var out=[],seen={};
  txt.split(/\r?\n/).forEach(function(l){l=l.trim();if(!l)return;var m=l.match(/[ァ-ヴー・]{2,}/),name,pre="";
   if(m){name=m[0];pre=l.slice(0,m.index)}else if(!/\d/.test(l)&&l.length<=18){name=l}else return;
   if(seen[name])return;seen[name]=1;var n=pre.match(/\d+/g)||[];
-  out.push({horse:name,age:(l.slice(m?m.index+name.length:0).match(/[牡牝セ騸]\s?\d+/)||[""])[0].replace(/\s/g,""),waku:n.length>1?+n[0]:0,no:n.length>1?+n[1]:(n.length?+n[0]:0),mark:"",memo:""})});
+  out.push({horse:name,sex:sa(l,m,name)[0],age:sa(l,m,name)[1],waku:n.length>1?+n[0]:0,no:n.length>1?+n[1]:(n.length?+n[0]:0),mark:"",memo:""})});
  out.forEach(function(e,i){if(!e.no)e.no=i+1});out.forEach(function(e){if(!e.waku)e.waku=wk(e.no,out.length)});return out}
 function hist(n,ex){var a=[];D.races.forEach(function(r){if(r.id===ex)return;r.entries.forEach(function(e){if(e.horse===n)a.push({r:r,e:e})})});
  return a.sort(function(x,y){return (y.r.date||"").localeCompare(x.r.date||"")})}
@@ -61,6 +62,10 @@ function back(){U.cur=U.st.pop()||{v:"races"};render()}
 function tab(v){U.st=[];U.cur={v:v};render()}
 function hit(e,q){return !q||(e.horse+" "+e.memo+" "+(e.style||"")).toLowerCase().indexOf(q)>=0}
 function chips(e,i){return '<div class="chips" data-i="'+i+'">'+ST.map(function(s){return '<button class="c'+(e.style===s?' on':'')+'" data-st="'+s+'">'+s.charAt(0)+'</button>'}).join('')+'<span class="sep"></span>'+MK.slice(1).map(function(m){return '<button class="c m'+(e.mark===m?' on':'')+'" data-mk="'+m+'">'+m+'</button>'}).join('')+'</div>'}
+function sa(l,m,name){var x=l.slice(m?m.index+name.length:0).match(/([牡牝セ騸])\s?(\d+)/);return x?[x[1]==="騸"?"セ":x[1],x[2]]:["",""]}
+function sels(e,i){var ag=[];for(var a=2;a<=12;a++)ag.push(String(a));
+ function s(f,arr,ph){return '<select class="pk'+(f==="mark"?' mk':'')+(e[f]?' on':'')+'" data-f="'+f+'" data-i="'+i+'"><option value="">'+ph+'</option>'+arr.map(function(x){return '<option value="'+x+'"'+(String(e[f]||"")===x?' selected':'')+'>'+(f==="age"?x+"歳":({"牡":"オス","牝":"メス","セ":"セン"}[x]||x))+'</option>'}).join('')+'</select>'}
+ return s("sex",["牡","牝","セ"],"性別")+s("age",ag,"年齢")+s("style",ST,"脚質")+s("mark",MK.slice(1),"印")}
 function render(){var c=U.cur,h="",q="",t="";
  var isList=c.v==="races"||c.v==="horses";
  if(isList){t='<input id="q" type="search" placeholder="馬名・レース名・メモ内容で検索" value="'+esc(U.q||"")+'"><div class="tabs"><button data-tab="races" class="'+(c.v==="races"?"on":"")+'">レース</button><button data-tab="horses" class="'+(c.v==="horses"?"on":"")+'">馬</button></div>';q=(U.q||"").toLowerCase()}
@@ -84,7 +89,7 @@ function render(){var c=U.cur,h="",q="",t="";
  else if(c.v==="race"){var r=rid(c.id);if(!r){tab("races");return}
   h='<h2>'+esc(r.name)+' <span class="sub">'+md(r.date)+'</span></h2>';
   h+=r.entries.map(function(e,i){return {e:e,i:i}}).sort(function(a,b){return a.e.no-b.e.no}).map(function(o){var e=o.e,p=hist(e.horse,r.id),l=p[0],tr=D.horses[e.horse];
-   return '<div class="card ent"><div class="row"><span class="waku w'+e.waku+'">'+e.waku+'</span><span class="no">'+e.no+'</span><span class="hn" data-horse="'+esc(e.horse)+'">'+esc(e.horse)+'</span><span class="age" data-age="'+o.i+'">'+esc(e.age||"性齢")+'</span></div>'+chips(e,o.i)+
+   return '<div class="card ent"><div class="row"><span class="waku w'+e.waku+'">'+e.waku+'</span><span class="no">'+e.no+'</span><span class="hn" data-horse="'+esc(e.horse)+'">'+esc(e.horse)+'</span>'+sels(e,o.i)+'</div>'+
    (tr?'<div class="prev">特徴: '+esc(tr)+'</div>':'')+
    (l?'<div class="prev">前回 '+md(l.r.date)+' '+esc(l.r.name)+' '+l.e.mark+(l.e.style?' '+l.e.style:'')+(l.e.memo?'\n'+esc(l.e.memo):'')+(p.length>1?'\n(ほか'+(p.length-1)+'走)':'')+'</div>':'')+
    '<textarea data-m="'+o.i+'" placeholder="今回のメモ">'+esc(e.memo)+'</textarea></div>'}).join("");
@@ -109,6 +114,7 @@ $("main").addEventListener("click",function(ev){var t=ev.target,el=t.closest("[d
 $("main").addEventListener("input",function(ev){var t=ev.target,c=U.cur;
  if(t.dataset.m!==undefined){rid(c.id).entries[+t.dataset.m].memo=t.value;save()}
  else if(t.dataset.t!==undefined){if(t.value.trim())D.horses[c.n]=t.value;else delete D.horses[c.n];save()}});
+$("main").addEventListener("change",function(ev){var t=ev.target;if(t.dataset.f){rid(U.cur.id).entries[+t.dataset.i][t.dataset.f]=t.value;t.classList.toggle("on",!!t.value);save()}});
 $("top").addEventListener("click",function(ev){var b=ev.target.closest("[data-tab],[data-back]");if(!b)return;if(b.dataset.tab)tab(b.dataset.tab);else back()});
 $("exp").onclick=function(){var b=new Blob([JSON.stringify(D)],{type:"application/json"}),a=document.createElement("a");a.href=URL.createObjectURL(b);a.download="keiba-memo-"+new Date().toISOString().slice(0,10)+".json";a.click()};
 $("imp").onclick=function(){$("file").click()};
