@@ -1,0 +1,117 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>競馬メモ</title>
+<style>
+:root{--bg:#f6f5f0;--card:#fff;--tx:#1e2a22;--sub:#6b766e;--ac:#1f6b46;--ac2:#e3efe8;--bd:#dcdad0;--dg:#b3261e;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#121712;--card:#1b231d;--tx:#e8eee9;--sub:#93a095;--ac:#5fc08d;--ac2:#203428;--bd:#2c382f;--dg:#f2958f}}
+:root[data-theme="dark"]{--bg:#121712;--card:#1b231d;--tx:#e8eee9;--sub:#93a095;--ac:#5fc08d;--ac2:#203428;--bd:#2c382f;--dg:#f2958f}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--tx);font-family:-apple-system,"Hiragino Sans","Noto Sans JP",sans-serif;line-height:1.5}
+main{max-width:640px;margin:0 auto;padding:10px 12px 90px}
+h1{font-size:19px;margin:6px 0 8px}h2{font-size:17px;margin:4px 0}
+input,textarea{width:100%;font:inherit;color:var(--tx);background:var(--card);border:1px solid var(--bd);border-radius:10px;padding:9px}
+textarea{resize:vertical;min-height:44px}
+button{font:inherit;border:0;border-radius:10px;padding:9px 14px;background:var(--ac);color:#fff;cursor:pointer}
+button.g{background:var(--ac2);color:var(--ac)}button.d{background:transparent;color:var(--dg)}button.s{padding:4px 10px;font-size:13px}
+.tabs{display:flex;gap:6px;margin:8px 0}.tabs button{flex:1}
+.tabs button:not(.on){background:var(--ac2);color:var(--ac)}
+.card{background:var(--card);border:1px solid var(--bd);border-radius:14px;padding:10px 12px;margin-bottom:9px}
+.sub{color:var(--sub);font-size:13px}.hn{font-weight:700;color:var(--ac);cursor:pointer}
+.row{display:flex;align-items:center;gap:8px}.row .hn{flex:1;font-size:16px}
+.waku{display:inline-flex;align-items:center;justify-content:center;width:24px;height:24px;border-radius:5px;font-size:13px;font-weight:700}
+.w1{background:#fff;color:#000;border:1px solid #888}.w2{background:#222;color:#fff}.w3{background:#d32f2f;color:#fff}.w4{background:#1976d2;color:#fff}.w5{background:#fbc02d;color:#000}.w6{background:#388e3c;color:#fff}.w7{background:#f57c00;color:#fff}.w8{background:#f48fb1;color:#000}
+.no{width:22px;text-align:center;font-weight:700}
+.mk{width:44px;height:36px;padding:0;font-size:20px;background:var(--ac2);color:var(--tx)}
+.prev{font-size:12.5px;color:var(--sub);background:var(--ac2);border-radius:8px;padding:4px 8px;margin-top:5px;white-space:pre-wrap}
+.ent textarea{margin-top:6px}
+.fab{position:fixed;right:16px;bottom:calc(16px + env(safe-area-inset-bottom,0px));border-radius:99px;padding:14px 20px;box-shadow:0 4px 14px rgba(0,0,0,.25)}
+label{font-size:13px;color:var(--sub);display:block;margin:8px 0 3px}
+.btns{display:flex;gap:8px;margin-top:10px;flex-wrap:wrap}
+.empty{text-align:center;color:var(--sub);padding:28px 0}
+</style>
+</head>
+<body>
+<main>
+<h1>🐎 競馬メモ</h1>
+<div id="top"></div>
+<div id="main"></div>
+<div class="btns" style="justify-content:center;margin-top:18px"><button class="g s" id="exp">バックアップ書き出し</button><button class="g s" id="imp">読み込み</button><input type="file" id="file" accept="application/json" hidden></div>
+</main>
+<script>
+var KEY="keiba-memo-v2",D={races:[],horses:{}},U={cur:{v:"races"},st:[]},$=function(i){return document.getElementById(i)},MK=["","◎","○","▲","△","✕"];
+try{var raw=JSON.parse(localStorage.getItem(KEY)||"null");if(raw&&raw.races)D=raw}catch(e){}
+function save(){try{localStorage.setItem(KEY,JSON.stringify(D))}catch(e){alert("保存できませんでした。バックアップ書き出しをお試しください。")}}
+function esc(s){return String(s==null?"":s).replace(/[&<>"']/g,function(c){return{"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]})}
+function md(d){return d?d.slice(5).replace("-","/"):""}
+function rid(id){return D.races.filter(function(r){return r.id===id})[0]}
+function wk(no,N){if(N<=8)return no;if(N<=16){var o=8-(N-8);return no<=o?no:o+Math.ceil((no-o)/2)}var t=8-(N-16);return no<=t*2?Math.ceil(no/2):t+Math.ceil((no-t*2)/3)}
+function parse(txt){var out=[],seen={};
+ txt.split(/\r?\n/).forEach(function(l){l=l.trim();if(!l)return;var m=l.match(/[ァ-ヴー・]{2,}/),name,pre="";
+  if(m){name=m[0];pre=l.slice(0,m.index)}else if(!/\d/.test(l)&&l.length<=18){name=l}else return;
+  if(seen[name])return;seen[name]=1;var n=pre.match(/\d+/g)||[];
+  out.push({horse:name,waku:n.length>1?+n[0]:0,no:n.length>1?+n[1]:(n.length?+n[0]:0),mark:"",memo:""})});
+ out.forEach(function(e,i){if(!e.no)e.no=i+1});out.forEach(function(e){if(!e.waku)e.waku=wk(e.no,out.length)});return out}
+function hist(n,ex){var a=[];D.races.forEach(function(r){if(r.id===ex)return;r.entries.forEach(function(e){if(e.horse===n)a.push({r:r,e:e})})});
+ return a.sort(function(x,y){return (y.r.date||"").localeCompare(x.r.date||"")})}
+function go(s){U.st.push(U.cur);U.cur=s;render()}
+function back(){U.cur=U.st.pop()||{v:"races"};render()}
+function tab(v){U.st=[];U.cur={v:v};render()}
+function hit(e,q){return !q||(e.horse+" "+e.memo).toLowerCase().indexOf(q)>=0}
+function render(){var c=U.cur,h="",q="",t="";
+ var isList=c.v==="races"||c.v==="horses";
+ if(isList){t='<input id="q" type="search" placeholder="馬名・レース名・メモ内容で検索" value="'+esc(U.q||"")+'"><div class="tabs"><button data-tab="races" class="'+(c.v==="races"?"on":"")+'">レース</button><button data-tab="horses" class="'+(c.v==="horses"?"on":"")+'">馬</button></div>';q=(U.q||"").toLowerCase()}
+ else t='<button class="g s" data-back="1">← 戻る</button>';
+ $("top").innerHTML=t;
+ if(isList){var qq=$("q");qq.oninput=function(){U.q=qq.value;var p=qq.selectionStart;render();var n=$("q");n.focus();n.setSelectionRange(p,p)}}
+ if(c.v==="races"){
+  var rs=D.races.filter(function(r){return !q||r.name.toLowerCase().indexOf(q)>=0||r.entries.some(function(e){return hit(e,q)})}).sort(function(a,b){return (b.date||"").localeCompare(a.date||"")||b.id-a.id});
+  h=rs.length?rs.map(function(r){var ms=r.entries.filter(function(e){return e.mark==="◎"||e.mark==="○"}).sort(function(a,b){return MK.indexOf(a.mark)-MK.indexOf(b.mark)}).map(function(e){return e.mark+e.horse}).join(" ");
+   return '<div class="card" data-race="'+r.id+'"><b>'+esc(r.name)+'</b> <span class="sub">'+md(r.date)+' / '+r.entries.length+'頭</span>'+(ms?'<div class="sub">'+esc(ms)+'</div>':'')+'</div>'}).join(""):'<div class="empty">'+(D.races.length?"該当なし":"右下の「＋ レース」から出馬表を貼り付けて始めましょう")+'</div>';
+  h+='<button class="fab" data-new="1">＋ レース</button>'}
+ else if(c.v==="horses"){
+  var nm={};Object.keys(D.horses).forEach(function(n){nm[n]=1});D.races.forEach(function(r){r.entries.forEach(function(e){nm[e.horse]=1})});
+  var ns=Object.keys(nm).filter(function(n){return !q||n.toLowerCase().indexOf(q)>=0||(D.horses[n]||"").toLowerCase().indexOf(q)>=0||hist(n,0).some(function(x){return hit(x.e,q)})}).sort();
+  h=ns.length?ns.map(function(n){var a=hist(n,0),l=a[0],tr=D.horses[n]||"";
+   return '<div class="card" data-horse="'+esc(n)+'"><span class="hn">'+esc(n)+'</span> <span class="sub">'+a.length+'走'+(l?' / 前回 '+md(l.r.date)+' '+esc(l.r.name)+' '+l.e.mark:'')+'</span>'+(tr?'<div class="sub">'+esc(tr.slice(0,60))+'</div>':'')+'</div>'}).join(""):'<div class="empty">まだ馬がいません</div>'}
+ else if(c.v==="new"){
+  h='<div class="card"><h2>新しいレース</h2><label>レース名</label><input id="rn" placeholder="例:マイルCS"><label>日付</label><input id="rd" type="date" value="'+new Date().toISOString().slice(0,10)+'">'+
+  '<label>出馬表を貼り付け(枠・馬番・馬名が並んだ表。馬名だけの行でもOK)</label><textarea id="rp" style="min-height:180px"></textarea>'+
+  '<div class="btns"><button data-create="1">作成</button><button class="g" data-back="1">やめる</button></div></div>'}
+ else if(c.v==="race"){var r=rid(c.id);if(!r){tab("races");return}
+  h='<h2>'+esc(r.name)+' <span class="sub">'+md(r.date)+'</span></h2>';
+  h+=r.entries.map(function(e,i){return {e:e,i:i}}).sort(function(a,b){return a.e.no-b.e.no}).map(function(o){var e=o.e,p=hist(e.horse,r.id),l=p[0],tr=D.horses[e.horse];
+   return '<div class="card ent"><div class="row"><span class="waku w'+e.waku+'">'+e.waku+'</span><span class="no">'+e.no+'</span><span class="hn" data-horse="'+esc(e.horse)+'">'+esc(e.horse)+'</span><button class="mk" data-mk="'+o.i+'">'+(e.mark||"－")+'</button></div>'+
+   (tr?'<div class="prev">特徴: '+esc(tr)+'</div>':'')+
+   (l?'<div class="prev">前回 '+md(l.r.date)+' '+esc(l.r.name)+' '+l.e.mark+(l.e.memo?'\n'+esc(l.e.memo):'')+(p.length>1?'\n(ほか'+(p.length-1)+'走)':'')+'</div>':'')+
+   '<textarea data-m="'+o.i+'" placeholder="今回のメモ">'+esc(e.memo)+'</textarea></div>'}).join("");
+  h+='<div class="btns"><button class="g s" data-addh="1">馬を追加</button><button class="d s" data-delr="1">このレースを削除</button></div>'}
+ else if(c.v==="horse"){var n=c.n,a=hist(n,0);
+  h='<h2>'+esc(n)+' <span class="sub">'+a.length+'走</span></h2><label>この馬の特徴(レースをまたいで残るメモ)</label><textarea data-t="1" style="min-height:90px" placeholder="脚質・距離適性・癖など">'+esc(D.horses[n]||"")+'</textarea><label>出走履歴</label>'+
+  (a.length?a.map(function(x){return '<div class="card" data-race="'+x.r.id+'"><b>'+esc(x.r.name)+'</b> <span class="sub">'+md(x.r.date)+' / '+x.e.waku+'枠'+x.e.no+'番</span> <span style="font-size:18px">'+x.e.mark+'</span>'+(x.e.memo?'<div class="prev">'+esc(x.e.memo)+'</div>':'')+'</div>'}).join(""):'<div class="empty">出走記録なし</div>')}
+ $("main").innerHTML=h}
+$("main").addEventListener("click",function(ev){var t=ev.target,el=t.closest("[data-mk],[data-horse],[data-race],[data-new],[data-create],[data-back],[data-addh],[data-delr]");if(!el)return;
+ var c=U.cur,r=c.v==="race"?rid(c.id):null,d=el.dataset;
+ if(d.mk!==undefined){var e=r.entries[+d.mk];e.mark=MK[(MK.indexOf(e.mark)+1)%MK.length];el.textContent=e.mark||"－";save()}
+ else if(d.horse!==undefined){go({v:"horse",n:d.horse})}
+ else if(d.race!==undefined){go({v:"race",id:+d.race})}
+ else if(d.new!==undefined){go({v:"new"})}
+ else if(d.back!==undefined){back()}
+ else if(d.create!==undefined){var n=$("rn").value.trim();if(!n){alert("レース名を入力してください");return}
+  var en=parse($("rp").value);if(!en.length&&!confirm("馬が読み取れませんでした。空のレースを作りますか?"))return;
+  var nr={id:Date.now(),name:n,date:$("rd").value,entries:en};D.races.push(nr);save();U.cur={v:"race",id:nr.id};U.st=[{v:"races"}];render()}
+ else if(d.addh!==undefined){var nm=prompt("馬名");if(nm&&nm.trim()){var mx=r.entries.reduce(function(m,e){return Math.max(m,e.no)},0);r.entries.push({horse:nm.trim(),waku:0,no:mx+1,mark:"",memo:""});r.entries.forEach(function(e){e.waku=wk(e.no,r.entries.length)});save();render()}}
+ else if(d.delr!==undefined){if(confirm("このレースを削除しますか?")){D.races=D.races.filter(function(x){return x.id!==r.id});save();tab("races")}}});
+$("main").addEventListener("input",function(ev){var t=ev.target,c=U.cur;
+ if(t.dataset.m!==undefined){rid(c.id).entries[+t.dataset.m].memo=t.value;save()}
+ else if(t.dataset.t!==undefined){if(t.value.trim())D.horses[c.n]=t.value;else delete D.horses[c.n];save()}});
+$("top").addEventListener("click",function(ev){var b=ev.target.closest("[data-tab],[data-back]");if(!b)return;if(b.dataset.tab)tab(b.dataset.tab);else back()});
+$("exp").onclick=function(){var b=new Blob([JSON.stringify(D)],{type:"application/json"}),a=document.createElement("a");a.href=URL.createObjectURL(b);a.download="keiba-memo-"+new Date().toISOString().slice(0,10)+".json";a.click()};
+$("imp").onclick=function(){$("file").click()};
+$("file").onchange=function(){var f=this.files[0];if(!f)return;var r=new FileReader();r.onload=function(){try{var x=JSON.parse(r.result);if(!x.races)throw 0;if(confirm("今のデータを、読み込んだバックアップで置き換えます。よろしいですか?")){D=x;D.horses=D.horses||{};save();tab("races")}}catch(e){alert("読み込めませんでした")}};r.readAsText(f)};
+render();
+</script>
+</body>
+</html>
